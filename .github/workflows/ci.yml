@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài JDK 17 và cache Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Chạy test
+        run: ./gradlew test --no-daemon
+
+      - name: Build jar
+        run: ./gradlew bootJar --no-daemon
+
+      - name: Lưu jar thành artifact app-jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: app/build/libs/shoplite.jar
+          if-no-files-found: error
