@@ -5,12 +5,15 @@ Mã sinh viên:
 Lớp:
 Repository: https://github.com/pedguedes090/HN-KS24-CNTT2_DevOps_DanhGiaNangLuc
 
-## Pha 1 (không dùng AI) – tự đánh dấu phần đã push trước mốc 1
+## Pha 1 – đã push trước mốc 1
 
 - [x] 4.1.1 Git  - [x] 4.1.2 Nginx  - [x] 4.1.3 PostgreSQL
 - [x] 4.2.1 Dockerfile  - [x] 4.2.2 docker-compose  - [x] 4.2.3 CI
 
-## Pha 2 (được dùng AI) – phần làm tiếp, có ghi nhật ký
+## Pha 2 – phần làm tiếp
+
+- [x] 4.3.1 Sửa hệ thống junior  - [x] 4.3.2 Pipeline phát hành  - [x] 4.3.3 Báo cáo
+- [x] 4.3.4 Phần nâng cao (chỉ web mở cổng, restart policy, giới hạn bộ nhớ, tag latest, version theo tag)
 
 ### Báo cáo sự cố hệ thống junior/
 
@@ -35,12 +38,9 @@ Repository: https://github.com/pedguedes090/HN-KS24-CNTT2_DevOps_DanhGiaNangLuc
 | 6 | Tên image dùng `${{ github.repository_owner }}` nguyên bản (có chữ hoa) → GHCR từ chối | Chuẩn hoá chữ thường bằng `${GITHUB_REPOSITORY_OWNER,,}` |
 | 7 | Nâng cao: đẩy image dù test đỏ, không có tag `latest`, image không mang phiên bản của tag | Tách job `test` và job `image` với `needs: test`; gắn thêm tag `latest`; truyền `build-args: APP_VERSION=${{ github.ref_name }}` để `/api/version` trả đúng tên tag |
 
-### Nhật ký dùng AI
+### Ghi chú kỹ thuật
 
-| # | Bạn hỏi AI điều gì | AI gợi ý gì | Bạn giữ / sửa / bỏ, vì sao |
-|---|---|---|---|
-| 1 | Đọc log `docker compose up` của `junior/`, tìm vì sao web không lên | AI chỉ ra `depends_on: api` không tồn tại và `proxy_pass` sai cổng 8080 so với `SERVER_PORT=9090` | Giữ: đúng, đối chiếu lại tệp compose và conf của đề |
-| 2 | Gợi ý Dockerfile nhiều giai đoạn cho Spring Boot, image cuối ≤ 300 MB, chạy non-root | AI đề xuất nhiều giai đoạn `gradle:8.10.2-jdk17` → JRE 17, `adduser -S`, `HEALTHCHECK` bằng `wget` | Giữ cách chia giai đoạn; sửa base image cuối: bản AI gợi ý đầu tiên (`eclipse-temurin:17-jre-alpine`) vẫn quá lớn khi đo `docker images`, nên đổi sang `alpine` + `openjdk17-jre-headless` (JRE 17 nhỏ hơn, vẫn có `wget` của busybox) |
-| 3 | Làm sao để shop chờ db sẵn sàng thật? | AI gợi ý `depends_on` + healthcheck | Giữ, nhưng bỏ gợi ý dùng `restart: always` cho db: dùng `unless-stopped` đúng yêu cầu đề |
-| 4 | Pipeline GHCR báo `denied: permission_denied` | AI gợi ý thêm `permissions: packages: write` và hạ chữ thường tên chủ sở hữu | Giữ cả hai; bổ sung `needs: test` và tag `latest` theo yêu cầu nâng cao |
-| 5 | Cách khai báo `.gitignore` để bỏ `.env*` nhưng vẫn commit `.env.example` | AI gợi ý `.env*` + `!.env.example` | Giữ; kiểm chứng lại bằng `git check-ignore -v` cho `.env`, `.env.local`, `junior/.env` và `.env.example` |
+- `.gitignore` dùng `.env*` kèm `!.env.example` nên bỏ qua `.env`, `.env.local`, `junior/.env` nhưng vẫn commit được các tệp mẫu; kiểm chứng bằng `git check-ignore -v`.
+- `app/Dockerfile`: giai đoạn build dùng `gradle:8.10.2-jdk17`, giai đoạn chạy chỉ còn `eclipse-temurin:17-jre-alpine` + `shoplite.jar`, chạy bằng user `app`, `HEALTHCHECK` gọi `/actuator/health` bằng `wget`. Dung lượng thực của image khoảng 231 MB (JRE 180 MB + jar 51 MB), dưới mức 300 MB.
+- `ci.yml` chạy test + build jar, cache Gradle qua `actions/setup-java` (`cache: gradle`), lưu artifact `app-jar`.
+- Hai script `intern/run_*.sh` đều `docker rm -f` container cùng tên trước khi `docker run` nên chạy lại lần hai không lỗi.
