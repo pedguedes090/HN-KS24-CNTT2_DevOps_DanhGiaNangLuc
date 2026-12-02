@@ -1,38 +1,66 @@
 # Hệ thống "production" của ShopLite: web (Nginx) -> shop (cổng 9090) -> PostgreSQL.
-# Báo cáo từ vận hành: "docker compose up" không lên được, sửa chỗ này thì chỗ khác hỏng.
+# Chỉ web mở cổng ra máy (8085); db và shop chỉ nói chuyện trong network nội bộ.
 # Quy định: shop chạy ở cổng 9090 trong container (SERVER_PORT), không đổi.
 name: shoplite-tk
 
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: shop
+      POSTGRES_DB: shoplite
       POSTGRES_USER: shoplite
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - tk-db:/var/lib/postgresql/data
+    networks:
+      - noi-bo
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shoplite -d shoplite"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
 
   shop:
     build: ../app
+    restart: unless-stopped
     environment:
       SERVER_PORT: "9090"
       DB_HOST: db
+      DB_PORT: "5432"
       DB_NAME: shoplite
       DB_USER: shoplite
       DB_PASSWORD: ${DB_PASSWORD}
       APP_VERSION: prod
+    # Chờ db thật sự sẵn sàng (healthy) rồi mới khởi động -> không phải restart lần đầu
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    networks:
+      - noi-bo
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9090/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 40s
 
   web:
     image: nginx:1.27-alpine
+    restart: unless-stopped
     ports:
       - "8085:80"
     volumes:
-      - ./nginx:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
-      - api
+      - shop
+    networks:
+      - noi-bo
 
 volumes:
   tk-db:
+
+networks:
+  noi-bo:
