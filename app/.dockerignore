@@ -1,0 +1,7 @@
+# Không đưa kết quả build của máy vào image
+build/
+.gradle/
+.gradle-cache/
+*.log
+.env
+.env.*
