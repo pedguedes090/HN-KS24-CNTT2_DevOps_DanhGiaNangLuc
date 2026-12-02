@@ -8,3 +8,8 @@ build/
 .vscode/
 .DS_Store
 *.log
+
+# Biến môi trường: bỏ qua mọi tệp bắt đầu bằng .env (.env, .env.local, junior/.env ...)
+.env*
+# ... nhưng vẫn phải commit được các tệp mẫu
+!.env.example
