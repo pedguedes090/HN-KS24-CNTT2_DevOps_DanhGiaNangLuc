@@ -1,8 +1,8 @@
 # Bài làm DevOps – ShopLite
 
-Họ tên:
-Mã sinh viên:
-Lớp:
+Họ tên: Nguyễn Đăng Dương
+Mã sinh viên: PTIT-HN-092
+Lớp: CNTT2
 Repository: https://github.com/pedguedes090/HN-KS24-CNTT2_DevOps_DanhGiaNangLuc
 
 ## Pha 1 – đã push trước mốc 1
