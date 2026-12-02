@@ -1,0 +1,47 @@
+# ShopLite – môi trường chạy đầy đủ: ứng dụng Spring Boot + PostgreSQL
+# Cấu hình đọc từ tệp .env cùng thư mục này:  cp .env.example .env
+# 5 khoá trong .env: DB_NAME, DB_USER, DB_PASSWORD, APP_PORT, APP_VERSION
+
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - shoplite-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  shop:
+    build: ./app
+    restart: unless-stopped
+    environment:
+      # Ánh xạ khoá trong .env sang biến môi trường mà ứng dụng đọc (Mục 3.1)
+      DB_HOST: database
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      APP_VERSION: ${APP_VERSION}
+    ports:
+      - "${APP_PORT}:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - shoplite-net
+
+volumes:
+  db-data:
+
+networks:
+  shoplite-net:
